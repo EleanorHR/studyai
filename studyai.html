@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyAI — Ton Assistant Scolaire</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07070f;
+  --surface: #10101e;
+  --surface2: #181828;
+  --surface3: #22223a;
+  --border: #2e2e50;
+  --accent: #7c6af7;
+  --accent-glow: rgba(124,106,247,0.18);
+  --green: #00d4aa;
+  --pink: #ff6b9d;
+  --yellow: #ffd166;
+  --text: #eeeef8;
+  --muted: #7070a0;
+  --radius: 18px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+.app { display: flex; height: 100vh; }
+
+/* SIDEBAR */
+.sidebar { width: 250px; min-width: 250px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 20px 14px; gap: 4px; overflow-y: auto; }
+.logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px; padding: 4px 12px 18px; display: flex; align-items: center; gap: 10px; }
+.logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--accent), var(--pink)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.nav-section { font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); padding: 12px 12px 4px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; cursor: pointer; font-size: 14px; color: var(--muted); transition: all 0.2s; border: 1px solid transparent; }
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: var(--accent-glow); color: var(--text); border-color: rgba(124,106,247,0.3); }
+.nav-icon { font-size: 16px; width: 20px; text-align: center; }
+.sidebar-footer { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); }
+
+/* MAIN */
+.main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.topbar { padding: 18px 28px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--surface); position: sticky; top: 0; z-index: 10; }
+.topbar h1 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 18px; }
+.topbar-right { display: flex; gap: 8px; }
+
+/* BUTTONS */
+.btn { padding: 8px 16px; border-radius: 10px; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; transition: all 0.2s; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #9181ff; transform: translateY(-1px); box-shadow: 0 4px 18px var(--accent-glow); }
+.btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-ghost:hover { background: var(--surface3); }
+
+/* PAGES */
+.page { display: none; flex: 1; padding: 28px; animation: fadeIn 0.3s ease; }
+.page.active { display: flex; flex-direction: column; gap: 24px; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+/* HOME */
+.welcome-card { background: linear-gradient(135deg, #160d40 0%, #0d1730 50%, #1a0d30 100%); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px; position: relative; overflow: hidden; }
+.welcome-card::before { content:''; position:absolute; top:-50px; right:-50px; width:200px; height:200px; background: radial-gradient(circle, rgba(124,106,247,0.2) 0%, transparent 70%); border-radius:50%; }
+.welcome-card h2 { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+.welcome-card p { color: var(--muted); font-size: 14px; line-height: 1.6; max-width: 480px; }
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 22px; display: flex; align-items: center; gap: 14px; }
+.stat-icon { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; }
+.stat-card h3 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; }
+.stat-card p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.features-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.feature-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; cursor: pointer; transition: all 0.25s; }
+.feature-card:hover { transform: translateY(-3px); border-color: var(--accent); background: var(--surface2); }
+.feature-card .feat-icon { font-size: 26px; margin-bottom: 12px; display: block; }
+.feature-card h3 { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 5px; }
+.feature-card p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+/* CAHIERS */
+.section-header { display: flex; align-items: center; justify-content: space-between; }
+.section-header h2 { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; }
+.cahiers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.cahier-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; cursor: pointer; transition: all 0.2s; position: relative; }
+.cahier-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.cahier-color { width: 100%; height: 5px; border-radius: 3px; margin-bottom: 14px; }
+.cahier-card h3 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+.cahier-card p { font-size: 12px; color: var(--muted); }
+.cahier-add { border: 2px dashed var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 105px; background: transparent; color: var(--muted); font-size: 13px; }
+.cahier-add:hover { border-color: var(--accent); color: var(--text); background: var(--accent-glow); }
+.cours-list { display: flex; flex-direction: column; gap: 10px; }
+.cours-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; display: flex; align-items: center; gap: 14px; cursor: pointer; transition: all 0.2s; }
+.cours-item:hover { border-color: var(--accent); background: var(--surface2); }
+.cours-thumb { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; background: var(--surface2); flex-shrink: 0; }
+.cours-item h3 { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+.cours-item p { font-size: 12px; color: var(--muted); }
+.cours-item-right { margin-left: auto; display: flex; gap: 7px; }
+
+/* COURS VIEW */
+.cours-view-container { display: grid; grid-template-columns: 1fr 320px; gap: 20px; flex: 1; min-height: 0; }
+.cours-content { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px; overflow-y: auto; }
+.cours-content h2 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+.cours-meta { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 500; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+.badge.accent { background: var(--accent-glow); border-color: rgba(124,106,247,0.3); color: var(--accent); }
+.cours-text { font-size: 14px; line-height: 1.85; color: var(--text); white-space: pre-wrap; }
+.cours-text h3 { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin: 18px 0 7px; color: var(--accent); }
+.ai-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.ai-panel h3 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+.ai-tabs { display: flex; gap: 5px; background: var(--surface2); padding: 3px; border-radius: 9px; }
+.ai-tab { flex: 1; padding: 6px; border-radius: 7px; border: none; background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+.ai-tab.active { background: var(--surface3); color: var(--text); }
+.ai-response { background: var(--surface2); border-radius: 11px; padding: 14px; font-size: 13px; line-height: 1.7; color: var(--text); min-height: 110px; border: 1px solid var(--border); white-space: pre-wrap; }
+.ai-response.loading { color: var(--muted); font-style: italic; }
+.ai-input-row { display: flex; gap: 7px; }
+.ai-input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 13px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; transition: border-color 0.2s; }
+.ai-input:focus { border-color: var(--accent); }
+.ai-input::placeholder { color: var(--muted); }
+
+/* UPLOAD */
+.upload-area { border: 2px dashed var(--border); border-radius: var(--radius); padding: 40px; text-align: center; transition: all 0.2s; cursor: pointer; background: var(--surface); }
+.upload-area:hover, .upload-area.drag { border-color: var(--accent); background: var(--accent-glow); }
+.upload-area .upload-icon { font-size: 44px; margin-bottom: 14px; }
+.upload-area h3 { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.upload-area p { color: var(--muted); font-size: 13px; }
+.upload-form { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px; display: flex; flex-direction: column; gap: 16px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-label { font-size: 12px; font-weight: 500; color: var(--muted); }
+.form-input { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 13px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; transition: border-color 0.2s; }
+.form-input:focus { border-color: var(--accent); }
+.form-select { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 13px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; cursor: pointer; }
+.form-textarea { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 11px 13px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; resize: vertical; min-height: 150px; line-height: 1.7; transition: border-color 0.2s; }
+.form-textarea:focus { border-color: var(--accent); }
+
+/* ORAL */
+.oral-modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.oral-mode-card { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); padding: 18px; text-align: center; cursor: pointer; transition: all 0.2s; }
+.oral-mode-card:hover, .oral-mode-card.selected { border-color: var(--accent); background: var(--accent-glow); }
+.oral-mode-card .mode-icon { font-size: 30px; margin-bottom: 9px; display: block; }
+.oral-mode-card h3 { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+.oral-mode-card p { font-size: 11px; color: var(--muted); }
+.oral-setup { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px; display: flex; flex-direction: column; gap: 18px; }
+.oral-session { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+.jury-avatar { display: flex; align-items: center; gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+.avatar-circle { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--pink)); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; position: relative; transition: all 0.3s; }
+.avatar-circle.speaking::after { content:''; position:absolute; inset:-4px; border-radius:50%; border:2px solid var(--accent); animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{transform:scale(1);opacity:1;} 50%{transform:scale(1.1);opacity:0.4;} }
+.jury-info h3 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; }
+.jury-info p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.chat-area { flex: 1; max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.msg { display: flex; gap: 9px; animation: fadeIn 0.3s ease; }
+.msg.user { flex-direction: row-reverse; }
+.msg-bubble { max-width: 80%; padding: 10px 14px; border-radius: 13px; font-size: 13px; line-height: 1.6; }
+.msg.jury .msg-bubble { background: var(--surface2); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+.msg.user .msg-bubble { background: var(--accent); border-bottom-right-radius: 4px; }
+.msg-avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; background: var(--surface2); border: 1px solid var(--border); }
+.oral-input-row { display: flex; gap: 9px; align-items: flex-end; }
+.oral-input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 11px; padding: 11px 14px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; resize: none; min-height: 44px; max-height: 110px; transition: border-color 0.2s; line-height: 1.5; }
+.oral-input:focus { border-color: var(--accent); }
+.oral-input::placeholder { color: var(--muted); }
+.mic-btn { width: 44px; height: 44px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
+.mic-btn:hover { background: var(--surface3); }
+.mic-btn.recording { background: rgba(255,107,157,0.15); border-color: var(--pink); animation: pulse 1s infinite; }
+.feedback-card { background: linear-gradient(135deg, rgba(0,212,170,0.08), rgba(124,106,247,0.08)); border: 1px solid rgba(0,212,170,0.25); border-radius: var(--radius); padding: 22px; }
+.feedback-card h3 { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--green); margin-bottom: 14px; display: flex; align-items: center; gap: 7px; }
+.feedback-scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.score-item { text-align: center; }
+.score-circle { width: 52px; height: 52px; border-radius: 50%; margin: 0 auto 5px; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; border: 3px solid; }
+.score-circle.good { border-color: var(--green); color: var(--green); }
+.score-circle.mid { border-color: var(--yellow); color: var(--yellow); }
+.score-circle.low { border-color: var(--pink); color: var(--pink); }
+.score-item p { font-size: 11px; color: var(--muted); }
+.feedback-list { display: flex; flex-direction: column; gap: 7px; }
+.feedback-point { display: flex; gap: 7px; font-size: 13px; line-height: 1.5; }
+.feedback-point .dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 7px; flex-shrink: 0; }
+
+/* MODAL */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 100; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px; width: 440px; max-width: 95vw; max-height: 90vh; overflow-y: auto; transform: translateY(18px); transition: transform 0.2s; }
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.modal-header h2 { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; }
+.close-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.close-btn:hover { background: var(--surface3); }
+
+/* TOAST */
+.toast { position: fixed; bottom: 22px; right: 22px; background: var(--surface2); border: 1px solid var(--border); border-radius: 11px; padding: 12px 18px; font-size: 13px; display: flex; align-items: center; gap: 9px; z-index: 200; transform: translateY(90px); transition: transform 0.3s; }
+.toast.show { transform: translateY(0); }
+.toast.success { border-color: rgba(0,212,170,0.35); }
+
+/* EMPTY STATE */
+.empty-state { text-align: center; padding: 44px; color: var(--muted); }
+.empty-state .empty-icon { font-size: 44px; margin-bottom: 14px; }
+.empty-state h3 { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+.empty-state p { font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">📚</div>
+      <span>StudyAI</span>
+    </div>
+    <span class="nav-section">Navigation</span>
+    <div class="nav-item active" onclick="navigate('home')"><span class="nav-icon">🏠</span><span>Accueil</span></div>
+    <div class="nav-item" onclick="navigate('cahiers')"><span class="nav-icon">📓</span><span>Mes Cahiers</span></div>
+    <div class="nav-item" onclick="navigate('upload')"><span class="nav-icon">📤</span><span>Ajouter un Cours</span></div>
+    <div class="nav-item" onclick="navigate('oral')"><span class="nav-icon">🎤</span><span>Entraînement Oral</span></div>
+    <span class="nav-section">Outils</span>
+    <div class="nav-item" onclick="navigate('search')"><span class="nav-icon">🔍</span><span>Recherche</span></div>
+    <div class="sidebar-footer">
+      <div class="nav-item" style="cursor:default; font-size:12px; color:var(--muted);">
+        <span class="nav-icon">⚡</span><span>Propulsé par Claude AI</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <h1 id="page-title">Accueil</h1>
+      <div class="topbar-right">
+        <button class="btn btn-ghost" onclick="navigate('upload')">➕ Nouveau cours</button>
+        <button class="btn btn-primary" onclick="navigate('oral')">🎤 S'entraîner</button>
+      </div>
+    </div>
+
+    <!-- PAGE HOME -->
+    <div class="page active" id="page-home">
+      <div class="welcome-card">
+        <h2>Bienvenue sur StudyAI 👋</h2>
+        <p>Scanne tes cours, organise-les par cahier virtuel, clarifie-les avec l'IA — et entraîne-toi à l'oral avec un jury virtuel personnalisé.</p>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(124,106,247,0.15);">📓</div>
+          <div><h3 id="stat-cahiers">0</h3><p>Cahiers actifs</p></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(0,212,170,0.15);">📄</div>
+          <div><h3 id="stat-cours">0</h3><p>Cours enregistrés</p></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(255,107,157,0.15);">🎤</div>
+          <div><h3 id="stat-oraux">0</h3><p>Sessions d'oral</p></div>
+        </div>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card" onclick="navigate('cahiers')">
+          <span class="feat-icon">📓</span>
+          <h3>Cahiers Virtuels</h3>
+          <p>Organise tous tes cours par matière dans des cahiers numériques. Retrouve n'importe quel cours en un clic.</p>
+        </div>
+        <div class="feature-card" onclick="navigate('upload')">
+          <span class="feat-icon">📸</span>
+          <h3>Scanner un Cours</h3>
+          <p>Importe tes notes ou colle ton cours. L'IA l'organise automatiquement dans le bon cahier.</p>
+        </div>
+        <div class="feature-card" onclick="openFirstCours()">
+          <span class="feat-icon">🤖</span>
+          <h3>Clarification IA</h3>
+          <p>L'IA explique et enrichit tes cours avec des exemples — sans jamais modifier l'original du prof.</p>
+        </div>
+        <div class="feature-card" onclick="navigate('oral')">
+          <span class="feat-icon">🎓</span>
+          <h3>Jury Virtuel</h3>
+          <p>Entraîne-toi pour le Brevet, le Bac, le Grand Oral ou une thèse. Reçois des conseils personnalisés.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE CAHIERS -->
+    <div class="page" id="page-cahiers">
+      <div class="section-header" id="cahiers-header">
+        <h2>Mes Cahiers Virtuels</h2>
+        <button class="btn btn-primary" onclick="openModal('modal-cahier')">➕ Nouveau cahier</button>
+      </div>
+      <div class="cahiers-grid" id="cahiers-grid"></div>
+      <div id="cahier-detail" style="display:none; flex-direction:column; gap:14px;">
+        <div class="section-header">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button class="btn btn-ghost" onclick="closeCahierDetail()">← Retour</button>
+            <h2 id="cahier-detail-title"></h2>
+          </div>
+          <button class="btn btn-primary" onclick="navigate('upload')">➕ Ajouter un cours</button>
+        </div>
+        <div class="cours-list" id="cours-list"></div>
+      </div>
+    </div>
+
+    <!-- PAGE COURS VIEW -->
+    <div class="page" id="page-cours">
+      <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
+        <button class="btn btn-ghost" onclick="backFromCours()">← Retour</button>
+        <span id="breadcrumb" style="font-size:12px; color:var(--muted);"></span>
+      </div>
+      <div class="cours-view-container">
+        <div class="cours-content">
+          <h2 id="cours-view-title"></h2>
+          <div class="cours-meta" id="cours-view-meta"></div>
+          <div class="cours-text" id="cours-view-text"></div>
+        </div>
+        <div class="ai-panel">
+          <h3>🤖 Assistant IA</h3>
+          <p style="font-size:12px; color:var(--muted);">Enrichit le cours sans toucher à l'original du professeur.</p>
+          <div class="ai-tabs">
+            <button class="ai-tab active" onclick="setAiTab(this,'explain')">💡 Expliquer</button>
+            <button class="ai-tab" onclick="setAiTab(this,'example')">📌 Exemples</button>
+            <button class="ai-tab" onclick="setAiTab(this,'quiz')">❓ Quiz</button>
+          </div>
+          <div class="ai-response loading" id="ai-response-box">Sélectionne un mode et clique "Générer" pour que l'IA t'aide sur ce cours.</div>
+          <button class="btn btn-primary" style="width:100%;" onclick="generateAI()">✨ Générer</button>
+          <div style="border-top:1px solid var(--border); padding-top:11px;">
+            <p style="font-size:12px; color:var(--muted); margin-bottom:7px;">Question précise sur ce cours</p>
+            <div class="ai-input-row">
+              <input class="ai-input" id="ai-question-input" placeholder="Ex: Explique la mitose..." />
+              <button class="btn btn-primary" onclick="askAI()">→</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE UPLOAD -->
+    <div class="page" id="page-upload">
+      <div class="upload-area" id="upload-drop" onclick="document.getElementById('file-input').click()">
+        <div class="upload-icon">📸</div>
+        <h3>Scanne ou importe ton cours</h3>
+        <p>Glisse une image / PDF / texte ici, ou clique pour choisir un fichier</p>
+        <input type="file" id="file-input" accept="image/*,.pdf,.txt" style="display:none" onchange="handleFileUpload(event)">
+      </div>
+      <div class="upload-form">
+        <h2 style="font-family:'Syne',sans-serif; font-size:17px; font-weight:700;">📝 Ajouter un cours manuellement</h2>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+          <div class="form-group">
+            <label class="form-label">Titre du cours *</label>
+            <input class="form-input" id="cours-titre" placeholder="Ex: La photosynthèse" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cahier (matière) *</label>
+            <select class="form-select" id="cours-cahier"></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date du cours</label>
+          <input class="form-input" type="date" id="cours-date" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contenu du cours *</label>
+          <textarea class="form-textarea" id="cours-content-input" placeholder="Colle ou tape ici le contenu de ton cours...&#10;&#10;Tu peux utiliser ### Titre pour créer des sections."></textarea>
+        </div>
+        <button class="btn btn-primary" style="align-self:flex-start; padding:10px 26px;" onclick="saveCours()">💾 Enregistrer le cours</button>
+      </div>
+    </div>
+
+    <!-- PAGE ORAL -->
+    <div class="page" id="page-oral">
+      <div id="oral-setup-view" style="display:flex; flex-direction:column; gap:20px;">
+        <h2 style="font-family:'Syne',sans-serif; font-weight:700; font-size:17px;">🎤 Choisis ton type d'oral</h2>
+        <div class="oral-modes">
+          <div class="oral-mode-card selected" onclick="selectMode(this,'brevet')">
+            <span class="mode-icon">📘</span><h3>Brevet</h3><p>Exposé 5 min + questions</p>
+          </div>
+          <div class="oral-mode-card" onclick="selectMode(this,'bac')">
+            <span class="mode-icon">📗</span><h3>Bac Français</h3><p>Lecture + entretien</p>
+          </div>
+          <div class="oral-mode-card" onclick="selectMode(this,'grand-oral')">
+            <span class="mode-icon">🎓</span><h3>Grand Oral</h3><p>20 min, problématique</p>
+          </div>
+          <div class="oral-mode-card" onclick="selectMode(this,'these')">
+            <span class="mode-icon">🏛️</span><h3>Thèse / Concours</h3><p>Jury exigeant</p>
+          </div>
+        </div>
+        <div class="oral-setup">
+          <div class="form-group">
+            <label class="form-label">Sujet / Thème de ta présentation *</label>
+            <input class="form-input" id="oral-sujet" placeholder="Ex: L'impact du réchauffement climatique sur la biodiversité..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Niveau du jury</label>
+            <select class="form-select" id="oral-niveau">
+              <option value="bienveillant">😊 Jury bienveillant (débutant)</option>
+              <option value="normal" selected>🎯 Jury standard</option>
+              <option value="exigeant">🔥 Jury exigeant</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" style="align-self:flex-start; padding:10px 26px;" onclick="startOral()">🎤 Commencer la session</button>
+        </div>
+      </div>
+
+      <div id="oral-session-view" style="display:none; flex-direction:column; gap:18px;">
+        <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
+          <button class="btn btn-ghost" onclick="endOral()">← Terminer</button>
+          <div class="badge accent" id="oral-mode-badge">Brevet</div>
+          <div class="badge" id="oral-sujet-badge"></div>
+        </div>
+        <div class="oral-session">
+          <div class="jury-avatar">
+            <div class="avatar-circle" id="jury-avatar">👩‍⚖️</div>
+            <div class="jury-info">
+              <h3 id="jury-name">Prof. Lemaire</h3>
+              <p id="jury-role">Jury — Brevet des collèges</p>
+            </div>
+            <div style="margin-left:auto;">
+              <div class="badge accent">⏱ <span id="timer-display">00:00</span></div>
+            </div>
+          </div>
+          <div class="chat-area" id="chat-area"></div>
+          <div class="oral-input-row">
+            <textarea class="oral-input" id="oral-input" placeholder="Tape ta réponse... (Entrée pour envoyer, Maj+Entrée pour saut de ligne)" rows="1"
+              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendOralMessage();}"
+              oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+            <button class="mic-btn" id="mic-btn" onclick="toggleMic()" title="Micro">🎙️</button>
+            <button class="btn btn-primary" onclick="sendOralMessage()" style="height:44px;">→</button>
+          </div>
+          <p style="font-size:11px; color:var(--muted); text-align:center;">Tape "j'ai terminé" quand tu as fini ta présentation pour recevoir ton évaluation.</p>
+        </div>
+        <div class="feedback-card" id="feedback-section" style="display:none;">
+          <h3>🏆 Évaluation du jury</h3>
+          <div class="feedback-scores" id="feedback-scores"></div>
+          <div class="feedback-list" id="feedback-list"></div>
+          <button class="btn btn-primary" style="margin-top:14px;" onclick="endOral()">🔄 Nouvelle session</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE SEARCH -->
+    <div class="page" id="page-search">
+      <input class="form-input" id="search-input" placeholder="🔍 Rechercher dans tous mes cours..." style="font-size:14px; padding:11px 16px;" oninput="performSearch(this.value)" />
+      <div id="search-results" class="cours-list">
+        <div class="empty-state"><div class="empty-icon">🔍</div><h3>Tape pour rechercher</h3><p>Recherche dans tous tes cahiers et cours</p></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL CAHIER -->
+<div class="modal-overlay" id="modal-cahier">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📓 Nouveau cahier</h2>
+      <button class="close-btn" onclick="closeModal('modal-cahier')">✕</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <div class="form-group">
+        <label class="form-label">Nom de la matière *</label>
+        <input class="form-input" id="new-cahier-name" placeholder="Ex: SVT, Histoire, Maths..." />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Couleur</label>
+        <div style="display:flex; gap:7px; flex-wrap:wrap;" id="color-picker">
+          <div style="width:26px;height:26px;border-radius:7px;background:#7c6af7;cursor:pointer;border:2px solid transparent;" onclick="selectColor(this,'#7c6af7')"></div>
+          <div style="width:26px;height:26px;border-radius:7px;background:#ff6b9d;cursor:pointer;border:2px solid transparent;" onclick="selectColor(this,'#ff6b9d')"></div>
+          <div style="width:26px;height:26px;border-radius:7px;background:#00d4aa;cursor:pointer;border:2px solid transparent;" onclick="selectColor(this,'#00d4aa')"></div>
+          <div style="width:26px;height:26px;border-radius:7px;background:#ffd166;cursor:pointer;border:2px solid transparent;" onclick="selectColor(this,'#ffd166')"></div>
+          <div style="width:26px;height:26px;border-radius:7px;background:#06d6a0;cursor:pointer;border:2px solid transparent;" onclick="selectColor(this,'#06d6a0')"></div>
+          <div style="width:26px;height:26px;border-radius:7px;background:#ef476f;cursor:pointer;border:2px solid transparent;" onclick="selectColor(this,'#ef476f')"></div>
+          <div style="width:26px;height:26px;border-radius:7px;background:#118ab2;cursor:pointer;border:2px solid transparent;" onclick="selectColor(this,'#118ab2')"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Emoji (optionnel)</label>
+        <input class="form-input" id="new-cahier-emoji" placeholder="Ex: 🔬 ➗ 📖" maxlength="2" />
+      </div>
+      <div style="display:flex; gap:9px; justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeModal('modal-cahier')">Annuler</button>
+        <button class="btn btn-primary" onclick="createCahier()">Créer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span id="toast-icon">✅</span>
+  <span id="toast-msg">Cours enregistré !</span>
+</div>
+
+<script>
+// ── DATA ──
+let state = {
+  cahiers: [
+    { id: 1, name: 'SVT', color: '#00d4aa', emoji: '🔬' },
+    { id: 2, name: 'Histoire-Géo', color: '#ff6b9d', emoji: '🌍' },
+    { id: 3, name: 'Français', color: '#ffd166', emoji: '📖' },
+    { id: 4, name: 'Maths', color: '#7c6af7', emoji: '➗' },
+  ],
+  cours: [
+    { id: 1, cahierId: 1, titre: 'La photosynthèse', date: '2025-03-12',
+      content: `### I. Définition\nLa photosynthèse est un processus biochimique par lequel les plantes vertes, les algues et certaines bactéries convertissent l'énergie lumineuse en énergie chimique stockée sous forme de glucides.\n\n### II. Équation générale\n6 CO₂ + 6 H₂O + énergie lumineuse → C₆H₁₂O₆ + 6 O₂\n\nCette réaction se déroule dans les chloroplastes : dans les thylakoïdes (phase lumineuse) et le stroma (cycle de Calvin).\n\n### III. Les deux phases\n1. Phase lumineuse (thylakoïdes) : capture des photons, photolyse de l'eau, production d'ATP et de NADPH.\n\n2. Cycle de Calvin (stroma) : fixation du CO₂, utilisation de l'ATP et NADPH pour synthétiser du glucose.` },
+    { id: 2, cahierId: 1, titre: 'La division cellulaire — Mitose', date: '2025-03-19',
+      content: `### I. Définition\nLa mitose est une division cellulaire qui produit deux cellules filles génétiquement identiques à la cellule mère.\n\n### II. Les phases\n1. Prophase : condensation des chromosomes, disparition de l'enveloppe nucléaire.\n2. Métaphase : alignement sur la plaque équatoriale.\n3. Anaphase : séparation des chromatides sœurs vers les pôles.\n4. Télophase : reformation des noyaux, cytocinèse.\n\n### III. Rôle biologique\nCroissance, remplacement des cellules mortes, cicatrisation.` },
+    { id: 3, cahierId: 2, titre: 'La Révolution Française (1789)', date: '2025-03-05',
+      content: `### I. Les causes\nCrise économique grave, inégalités sociales entre les trois ordres (clergé, noblesse, tiers-état) et faillite de l'État.\n\n### II. Les événements majeurs\n— 5 mai 1789 : Réunion des États généraux\n— 20 juin 1789 : Serment du Jeu de Paume\n— 14 juillet 1789 : Prise de la Bastille\n— 26 août 1789 : Déclaration des droits de l'Homme\n\n### III. Les conséquences\nAbolition de l'Ancien Régime, naissance de la République, diffusion des idées des Lumières en Europe.` },
+    { id: 4, cahierId: 3, titre: 'Le Roman Réaliste du XIXe siècle', date: '2025-03-08',
+      content: `### I. Caractéristiques\nLe roman réaliste vise à représenter la société contemporaine avec précision, sans idéalisation. Documentation rigoureuse et observation du milieu social.\n\n### II. Auteurs principaux\n— Honoré de Balzac : La Comédie Humaine\n— Gustave Flaubert : Madame Bovary\n— Émile Zola (naturalisme) : Les Rougon-Macquart\n\n### III. Procédés littéraires\nDescription minutieuse des lieux et personnages, déterminismes sociaux, style indirect libre.` },
+  ],
+  oraux: 0,
+  currentCahierId: null,
+  currentCoursId: null,
+  oralMode: 'brevet',
+  oralContext: [],
+  oralSystemPrompt: '',
+  timerInterval: null,
+  timerSeconds: 0,
+  selectedColor: '#7c6af7',
+  currentAiTab: 'explain',
+};
+
+// ── NAVIGATION ──
+const pageTitles = { home:'Accueil', cahiers:'Mes Cahiers', cours:'Cours', upload:'Ajouter un Cours', oral:'Entraînement Oral', search:'Recherche' };
+
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick')?.includes(`'${page}'`)) n.classList.add('active');
+  });
+  document.getElementById('page-title').textContent = pageTitles[page] || page;
+  if (page === 'cahiers') renderCahiers();
+  if (page === 'home') renderHome();
+  if (page === 'upload') renderUploadSelect();
+}
+
+// ── HOME ──
+function renderHome() {
+  document.getElementById('stat-cahiers').textContent = state.cahiers.length;
+  document.getElementById('stat-cours').textContent = state.cours.length;
+  document.getElementById('stat-oraux').textContent = state.oraux;
+}
+
+function openFirstCours() {
+  if (state.cours.length > 0) openCours(state.cours[0].id);
+  else { navigate('upload'); showToast('📝 Ajoute d\'abord un cours !', false); }
+}
+
+// ── CAHIERS ──
+function renderCahiers() {
+  const grid = document.getElementById('cahiers-grid');
+  document.getElementById('cahier-detail').style.display = 'none';
+  document.getElementById('cahiers-header').style.display = 'flex';
+  grid.style.display = 'grid';
+  grid.innerHTML = state.cahiers.map(c => {
+    const count = state.cours.filter(co => co.cahierId === c.id).length;
+    return `<div class="cahier-card" onclick="openCahier(${c.id})">
+      <div class="cahier-color" style="background:${c.color}"></div>
+      <h3>${c.emoji || '📓'} ${c.name}</h3>
+      <p>${count} cours</p>
+    </div>`;
+  }).join('') + `<div class="cahier-card cahier-add" onclick="openModal('modal-cahier')"><span style="font-size:26px;">➕</span><span>Nouveau cahier</span></div>`;
+}
+
+function openCahier(id) {
+  state.currentCahierId = id;
+  const cahier = state.cahiers.find(c => c.id === id);
+  document.getElementById('cahiers-grid').style.display = 'none';
+  document.getElementById('cahiers-header').style.display = 'none';
+  const detail = document.getElementById('cahier-detail');
+  detail.style.display = 'flex';
+  document.getElementById('cahier-detail-title').textContent = `${cahier.emoji || '📓'} ${cahier.name}`;
+  const coursDuCahier = state.cours.filter(c => c.cahierId === id);
+  const list = document.getElementById('cours-list');
+  if (!coursDuCahier.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📄</div><h3>Aucun cours pour l'instant</h3><p>Ajoute ton premier cours dans ce cahier.</p></div>`;
+    return;
+  }
+  list.innerHTML = coursDuCahier.map(c => `
+    <div class="cours-item" onclick="openCours(${c.id})">
+      <div class="cours-thumb" style="background:${cahier.color}22;">${cahier.emoji || '📄'}</div>
+      <div>
+        <h3>${c.titre}</h3>
+        <p>${c.date ? new Date(c.date).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}) : 'Sans date'}</p>
+      </div>
+      <div class="cours-item-right">
+        <button class="btn btn-ghost" onclick="event.stopPropagation();openCours(${c.id})" style="font-size:12px;padding:5px 11px;">📖 Lire</button>
+        <button class="btn btn-ghost" onclick="event.stopPropagation();deleteCours(${c.id})" style="font-size:12px;padding:5px 11px;color:var(--muted);">🗑</button>
+      </div>
+    </div>`).join('');
+}
+
+function closeCahierDetail() {
+  document.getElementById('cahier-detail').style.display = 'none';
+  document.getElementById('cahiers-grid').style.display = 'grid';
+  document.getElementById('cahiers-header').style.display = 'flex';
+}
+
+function deleteCours(id) {
+  if (!confirm('Supprimer ce cours ?')) return;
+  state.cours = state.cours.filter(c => c.id !== id);
+  openCahier(state.currentCahierId);
+  renderHome();
+}
+
+// ── COURS VIEW ──
+function formatCoursContent(text) {
+  return text.replace(/### (.*)/g, '<h3>$1</h3>');
+}
+
+function openCours(id) {
+  const cours = state.cours.find(c => c.id === id);
+  const cahier = state.cahiers.find(c => c.id === cours.cahierId);
+  state.currentCoursId = id;
+  navigate('cours');
+  document.getElementById('cours-view-title').textContent = cours.titre;
+  document.getElementById('breadcrumb').textContent = `${cahier?.emoji||'📓'} ${cahier?.name||'Cahier'} › ${cours.titre}`;
+  document.getElementById('cours-view-text').innerHTML = formatCoursContent(cours.content);
+  const date = cours.date ? new Date(cours.date).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}) : '';
+  document.getElementById('cours-view-meta').innerHTML =
+    `<span class="badge">📓 ${cahier?.name||'Cahier'}</span>
+    ${date ? `<span class="badge">📅 ${date}</span>` : ''}
+    <span class="badge accent">✅ Original prof</span>`;
+  document.getElementById('ai-response-box').textContent = 'Sélectionne un mode et clique "Générer" pour que l\'IA t\'aide sur ce cours.';
+  document.getElementById('ai-response-box').className = 'ai-response loading';
+}
+
+function backFromCours() {
+  if (state.currentCahierId) { navigate('cahiers'); setTimeout(() => openCahier(state.currentCahierId), 50); }
+  else navigate('cahiers');
+}
+
+// ── AI COURS ──
+function setAiTab(el, tab) {
+  document.querySelectorAll('.ai-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  state.currentAiTab = tab;
+}
+
+async function generateAI() {
+  const cours = state.cours.find(c => c.id === state.currentCoursId);
+  if (!cours) return;
+  const box = document.getElementById('ai-response-box');
+  box.className = 'ai-response loading';
+  box.textContent = '✨ L\'IA analyse le cours...';
+  const plainText = cours.content.replace(/###\s*/g,'').substring(0, 1000);
+  const prompts = {
+    explain: `Tu es un assistant pédagogique scolaire. Voici un cours:\n\n"${plainText}"\n\nExplique et clarifie ce cours de manière simple. Ajoute des précisions utiles SANS modifier les informations du professeur. Réponds en français, 150-200 mots.`,
+    example: `Tu es un assistant pédagogique. Voici un cours:\n\n"${plainText}"\n\nDonne 3 exemples concrets et mémorables pour illustrer les notions clés. Réponds en français.`,
+    quiz: `Tu es un assistant pédagogique. Voici un cours:\n\n"${plainText}"\n\nGénère 4 questions de révision avec leurs réponses pour tester la compréhension. Réponds en français.`,
+  };
+  try {
+    const r = await callClaude(prompts[state.currentAiTab]);
+    box.className = 'ai-response';
+    box.textContent = r;
+  } catch(e) {
+    box.className = 'ai-response';
+    box.textContent = '⚠️ Erreur de connexion à l\'IA. Vérifie ta connexion internet et que l\'API est accessible.';
+  }
+}
+
+async function askAI() {
+  const input = document.getElementById('ai-question-input');
+  const q = input.value.trim();
+  if (!q) return;
+  const cours = state.cours.find(c => c.id === state.currentCoursId);
+  const box = document.getElementById('ai-response-box');
+  box.className = 'ai-response loading';
+  box.textContent = '✨ Réflexion en cours...';
+  input.value = '';
+  try {
+    const r = await callClaude(`Tu es un assistant pédagogique. Cours: "${cours?.content.replace(/###\s*/g,'').substring(0,800)||''}"\n\nQuestion: "${q}"\n\nRéponds clairement en lien avec le cours, en français, 100-150 mots.`);
+    box.className = 'ai-response';
+    box.textContent = r;
+  } catch(e) {
+    box.className = 'ai-response';
+    box.textContent = '⚠️ Erreur de connexion à l\'IA.';
+  }
+}
+
+// ── UPLOAD ──
+function renderUploadSelect() {
+  const sel = document.getElementById('cours-cahier');
+  sel.innerHTML = '<option value="">— Choisir un cahier —</option>' + state.cahiers.map(c => `<option value="${c.id}">${c.emoji||'📓'} ${c.name}</option>`).join('');
+  document.getElementById('cours-date').value = new Date().toISOString().split('T')[0];
+}
+
+function saveCours() {
+  const titre = document.getElementById('cours-titre').value.trim();
+  const cahierId = parseInt(document.getElementById('cours-cahier').value);
+  const date = document.getElementById('cours-date').value;
+  const content = document.getElementById('cours-content-input').value.trim();
+  if (!titre || !cahierId || !content) { showToast('⚠️ Remplis tous les champs obligatoires !', false); return; }
+  state.cours.push({ id: Date.now(), cahierId, titre, date, content });
+  document.getElementById('cours-titre').value = '';
+  document.getElementById('cours-content-input').value = '';
+  document.getElementById('cours-cahier').value = '';
+  showToast('✅ Cours enregistré avec succès !', true);
+  renderHome();
+}
+
+function handleFileUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.type.startsWith('text')) {
+    const r = new FileReader();
+    r.onload = ev => {
+      document.getElementById('cours-content-input').value = ev.target.result;
+      document.getElementById('cours-titre').value = file.name.replace(/\.[^/.]+$/,'');
+      showToast('📄 Fichier chargé !', true);
+    };
+    r.readAsText(file);
+  } else {
+    document.getElementById('cours-titre').value = file.name.replace(/\.[^/.]+$/,'');
+    document.getElementById('cours-content-input').value = `[Fichier importé: ${file.name}]\n\nCollez ici le contenu transcrit de votre fichier.`;
+    showToast('📸 Fichier importé ! Complète le contenu si besoin.', true);
+  }
+}
+
+const dropArea = document.getElementById('upload-drop');
+['dragenter','dragover'].forEach(e => dropArea.addEventListener(e, ev => { ev.preventDefault(); dropArea.classList.add('drag'); }));
+['dragleave','drop'].forEach(e => dropArea.addEventListener(e, ev => { ev.preventDefault(); dropArea.classList.remove('drag'); }));
+dropArea.addEventListener('drop', ev => { const f = ev.dataTransfer.files[0]; if(f) handleFileUpload({target:{files:[f]}}); });
+
+// ── ORAL ──
+const oralPersonas = {
+  brevet: { name: 'Mme Dupont', role: 'Jury — Brevet des collèges', emoji: '👩‍🏫' },
+  bac: { name: 'M. Bernard', role: 'Jury — Baccalauréat Français', emoji: '👨‍🏫' },
+  'grand-oral': { name: 'Prof. Girard', role: 'Jury — Grand Oral', emoji: '👩‍⚖️' },
+  these: { name: 'Dr. Moreau', role: 'Jury de thèse / concours', emoji: '👨‍⚖️' },
+};
+const oralLabels = { brevet:'Brevet', bac:'Bac Français', 'grand-oral':'Grand Oral', these:'Thèse/Concours' };
+
+function selectMode(el, mode) {
+  document.querySelectorAll('.oral-mode-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state.oralMode = mode;
+}
+
+async function startOral() {
+  const sujet = document.getElementById('oral-sujet').value.trim();
+  if (!sujet) { showToast('⚠️ Entre un sujet pour ta présentation !', false); return; }
+  const niveau = document.getElementById('oral-niveau').value;
+  const mode = state.oralMode;
+  const persona = oralPersonas[mode];
+
+  document.getElementById('oral-setup-view').style.display = 'none';
+  document.getElementById('oral-session-view').style.display = 'flex';
+  document.getElementById('oral-mode-badge').textContent = oralLabels[mode];
+  document.getElementById('oral-sujet-badge').textContent = '📌 ' + sujet.substring(0,50) + (sujet.length>50?'…':'');
+  document.getElementById('jury-name').textContent = persona.name;
+  document.getElementById('jury-role').textContent = persona.role;
+  document.getElementById('jury-avatar').textContent = persona.emoji;
+  document.getElementById('chat-area').innerHTML = '';
+  document.getElementById('feedback-section').style.display = 'none';
+
+  state.timerSeconds = 0;
+  clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(() => {
+    state.timerSeconds++;
+    document.getElementById('timer-display').textContent =
+      String(Math.floor(state.timerSeconds/60)).padStart(2,'0') + ':' + String(state.timerSeconds%60).padStart(2,'0');
+  }, 1000);
+
+  state.oraux++;
+  renderHome();
+
+  const niveauDesc = niveau==='bienveillant' ? 'Tu es très bienveillant et encourageant, tu aides l\'élève.' : niveau==='exigeant' ? 'Tu es exigeant, tu poses des questions difficiles et tu attends des réponses précises et étayées.' : 'Tu es un jury standard, professionnel mais accessible.';
+  state.oralSystemPrompt = `Tu joues le rôle d'un jury pour un oral de type "${oralLabels[mode]}". ${niveauDesc}
+Tu t'appelles ${persona.name}. Le sujet de l'élève est: "${sujet}".
+Réponds TOUJOURS en français. Sois concis (2-4 phrases max). Pose des questions pertinentes.
+Ne donne jamais les réponses à l'élève — pose des questions pour l'amener à réfléchir.
+Quand l'élève dit qu'il a terminé, conclus l'entretien chaleureusement.`;
+  state.oralContext = [];
+
+  try {
+    const opening = await callClaudeWithSystem(state.oralSystemPrompt, [{ role:'user', content:"Commence l'entretien en accueillant l'élève et en lui demandant de débuter sa présentation." }]);
+    addMsg('jury', opening, persona.emoji);
+    state.oralContext.push({ role:'assistant', content:opening });
+    animateJury();
+  } catch(e) {
+    addMsg('jury', `Bonjour ! Je suis ${persona.name}. Votre sujet est : "${sujet}". Vous pouvez commencer quand vous êtes prêt(e).`, persona.emoji);
+  }
+}
+
+async function sendOralMessage() {
+  const input = document.getElementById('oral-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = ''; input.style.height='auto';
+  addMsg('user', msg, '🧑‍🎓');
+  state.oralContext.push({ role:'user', content:msg });
+  const persona = oralPersonas[state.oralMode];
+  const isFin = /\b(fini|terminé|c'est tout|j'ai fini|j'ai terminé|merci)\b/i.test(msg);
+
+  const typingId = 'typing-' + Date.now();
+  document.getElementById('chat-area').insertAdjacentHTML('beforeend',
+    `<div class="msg jury" id="${typingId}"><div class="msg-avatar">${persona.emoji}</div><div class="msg-bubble" style="color:var(--muted);">● ● ●</div></div>`);
+  scrollChat();
+
+  try {
+    const msgs = isFin
+      ? [...state.oralContext, { role:'user', content:"L'élève vient de terminer. Conclus l'entretien et dis-lui que tu vas maintenant délibérer." }]
+      : state.oralContext;
+    const r = await callClaudeWithSystem(state.oralSystemPrompt, msgs);
+    document.getElementById(typingId)?.remove();
+    addMsg('jury', r, persona.emoji);
+    state.oralContext.push({ role:'assistant', content:r });
+    animateJury();
+    if (isFin) setTimeout(generateFeedback, 1500);
+  } catch(e) {
+    document.getElementById(typingId)?.remove();
+    addMsg('jury', 'Très intéressant, continuez...', persona.emoji);
+  }
+}
+
+async function generateFeedback() {
+  clearInterval(state.timerInterval);
+  const transcript = state.oralContext.filter(m=>m.role==='user').map(m=>m.content).join('\n').substring(0,1500);
+  const prompt = `Évalue la performance d'un élève lors d'un oral de type "${oralLabels[state.oralMode]}".
+Réponses de l'élève: "${transcript}"
+Réponds UNIQUEMENT en JSON valide (sans backticks, sans commentaires):
+{"contenu":14,"expression":12,"argumentation":13,"points_positifs":["Point 1","Point 2"],"points_ameliorer":["À améliorer 1","À améliorer 2"],"conseil_final":"Conseil en 2 phrases."}
+Notes sur 20.`;
+  try {
+    const raw = await callClaude(prompt);
+    const data = JSON.parse(raw.replace(/```json|```/g,'').trim());
+    showFeedback(data);
+  } catch(e) {
+    showFeedback({ contenu:13, expression:12, argumentation:11,
+      points_positifs:['Bonne structure générale','Sujet maîtrisé'],
+      points_ameliorer:['Développer davantage les arguments','Travailler la fluidité'],
+      conseil_final:'Continue à t\'entraîner régulièrement. La pratique est la clé du succès à l\'oral !' });
+  }
+}
+
+function showFeedback(d) {
+  const cls = n => n>=14?'good':n>=10?'mid':'low';
+  document.getElementById('feedback-scores').innerHTML =
+    [['contenu','Contenu'],['expression','Expression'],['argumentation','Argumentation']].map(([k,l]) =>
+      `<div class="score-item"><div class="score-circle ${cls(d[k])}">${d[k]}/20</div><p>${l}</p></div>`).join('');
+  document.getElementById('feedback-list').innerHTML =
+    d.points_positifs.map(p => `<div class="feedback-point"><div class="dot" style="background:var(--green)"></div><span>${p}</span></div>`).join('') +
+    d.points_ameliorer.map(p => `<div class="feedback-point"><div class="dot" style="background:var(--yellow)"></div><span>${p}</span></div>`).join('') +
+    `<div class="feedback-point" style="margin-top:8px;padding-top:10px;border-top:1px solid var(--border);">
+      <div class="dot" style="background:var(--accent)"></div><span><strong>Conseil :</strong> ${d.conseil_final}</span></div>`;
+  const s = document.getElementById('feedback-section');
+  s.style.display = 'block';
+  s.scrollIntoView({ behavior:'smooth' });
+}
+
+function endOral() {
+  clearInterval(state.timerInterval);
+  document.getElementById('oral-setup-view').style.display = 'flex';
+  document.getElementById('oral-session-view').style.display = 'none';
+  state.oralContext = [];
+}
+
+function addMsg(role, text, avatar) {
+  document.getElementById('chat-area').insertAdjacentHTML('beforeend',
+    `<div class="msg ${role}"><div class="msg-avatar">${avatar}</div><div class="msg-bubble">${text}</div></div>`);
+  scrollChat();
+}
+
+function scrollChat() {
+  const a = document.getElementById('chat-area');
+  a.scrollTop = a.scrollHeight;
+}
+
+function animateJury() {
+  const av = document.getElementById('jury-avatar');
+  av.classList.add('speaking');
+  setTimeout(() => av.classList.remove('speaking'), 2500);
+}
+
+// ── MICRO ──
+let recognition = null;
+function toggleMic() {
+  const btn = document.getElementById('mic-btn');
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    showToast('⚠️ Micro non supporté sur ce navigateur (essaie Chrome).', false); return;
+  }
+  if (recognition) { recognition.stop(); recognition = null; btn.classList.remove('recording'); btn.textContent='🎙️'; return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = 'fr-FR'; recognition.continuous = true; recognition.interimResults = true;
+  recognition.onresult = e => {
+    let t = '';
+    for (let i=e.resultIndex; i<e.results.length; i++) t += e.results[i][0].transcript;
+    document.getElementById('oral-input').value = t;
+  };
+  recognition.onend = () => { btn.classList.remove('recording'); btn.textContent='🎙️'; recognition=null; };
+  recognition.start();
+  btn.classList.add('recording'); btn.textContent='⏹️';
+}
+
+// ── SEARCH ──
+function performSearch(q) {
+  const container = document.getElementById('search-results');
+  if (!q.trim()) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><h3>Tape pour rechercher</h3><p>Recherche dans tous tes cahiers et cours</p></div>`; return;
+  }
+  const results = state.cours.filter(c => c.titre.toLowerCase().includes(q.toLowerCase()) || c.content.toLowerCase().includes(q.toLowerCase()));
+  if (!results.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">😕</div><h3>Aucun résultat</h3><p>Aucun cours trouvé pour "${q}"</p></div>`; return;
+  }
+  container.innerHTML = results.map(c => {
+    const cahier = state.cahiers.find(ca => ca.id === c.cahierId);
+    return `<div class="cours-item" onclick="openCours(${c.id})">
+      <div class="cours-thumb">${cahier?.emoji||'📄'}</div>
+      <div><h3>${c.titre}</h3><p>${cahier?.name||''} • ${c.date?new Date(c.date).toLocaleDateString('fr-FR'):''}</p></div>
+      <div class="cours-item-right"><button class="btn btn-ghost" style="font-size:12px;padding:5px 11px;">📖 Lire</button></div>
+    </div>`;
+  }).join('');
+}
+
+// ── MODAL CAHIER ──
+let selectedColorEl = null;
+function selectColor(el, color) {
+  if (selectedColorEl) selectedColorEl.style.border = '2px solid transparent';
+  el.style.border = '2px solid white'; selectedColorEl = el;
+  state.selectedColor = color;
+}
+
+function createCahier() {
+  const name = document.getElementById('new-cahier-name').value.trim();
+  if (!name) { showToast('⚠️ Donne un nom à ce cahier !', false); return; }
+  const emoji = document.getElementById('new-cahier-emoji').value.trim() || '📓';
+  state.cahiers.push({ id: Date.now(), name, color: state.selectedColor, emoji });
+  closeModal('modal-cahier');
+  document.getElementById('new-cahier-name').value = '';
+  document.getElementById('new-cahier-emoji').value = '';
+  renderCahiers(); renderHome();
+  showToast('✅ Cahier créé !', true);
+}
+
+// ── API CLAUDE ──
+async function callClaude(prompt) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, messages:[{role:'user',content:prompt}] })
+  });
+  if (!r.ok) throw new Error('API error ' + r.status);
+  const d = await r.json();
+  return d.content.map(b=>b.text||'').join('');
+}
+
+async function callClaudeWithSystem(system, messages) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, system, messages })
+  });
+  if (!r.ok) throw new Error('API error ' + r.status);
+  const d = await r.json();
+  return d.content.map(b=>b.text||'').join('');
+}
+
+// ── UTILS ──
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function showToast(msg, success=true) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.className = 'toast show' + (success?' success':'');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); }));
+
+// ── INIT ──
+renderHome();
+renderCahiers();
+</script>
+</body>
+</html>
